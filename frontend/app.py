@@ -37,9 +37,12 @@ with col1:
     st.caption(f"Session: `{st.session_state.session_id[:8]}...`")
 with col2:
     if st.button("新しい会話を開始", use_container_width=True):
-        st.session_state.session_id = create_session()
-        st.session_state.messages = []
-        st.rerun()
+        try:
+            st.session_state.session_id = create_session()
+            st.session_state.messages = []
+            st.rerun()
+        except Exception as e:
+            st.error(f"セッションの作成に失敗しました: {e}")
 
 # 会話履歴を表示
 for msg in st.session_state.messages:
