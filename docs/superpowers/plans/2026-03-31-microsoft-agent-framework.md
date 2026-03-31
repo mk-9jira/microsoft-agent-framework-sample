@@ -90,19 +90,36 @@ cp .env.example .env
 # エディタで OPENAI_API_KEY と TAVILY_API_KEY を記入する
 ```
 
-- [ ] **Step 6: 依存ライブラリをインストールする**
+- [ ] **Step 6: uv で仮想環境を作成して依存ライブラリをインストールする**
 
 ```bash
-pip install -r requirements.txt
+uv venv .venv
+uv pip install -r requirements.txt
 ```
 
-Expected: エラーなくインストール完了。`pip show agent-framework` でバージョンが表示されること。
+Expected: `.venv/` ディレクトリが作成され、エラーなくインストール完了。
+`uv pip show agent-framework` でバージョンが表示されること。
 
-- [ ] **Step 7: コミットする**
+以降のコマンドはすべてこの venv 内で実行する:
+```bash
+source .venv/bin/activate  # Linux/macOS
+# または
+.venv\Scripts\activate     # Windows
+```
+
+- [ ] **Step 7: .gitignore に .venv を追加する**
+
+Step 3 で作成した `.gitignore` に以下を追記する:
+
+```
+.venv/
+```
+
+- [ ] **Step 8: コミットする**
 
 ```bash
 git add requirements.txt .env.example .gitignore api/__init__.py tests/__init__.py
-git commit -m "feat: add project scaffolding"
+git commit -m "feat: add project scaffolding with uv venv"
 ```
 
 ---
@@ -701,36 +718,67 @@ if prompt := st.chat_input("メッセージを入力..."):
     )
 ```
 
-- [ ] **Step 2: FastAPI サーバーを起動する（別ターミナル）**
+- [ ] **Step 2: スクリーンショット保存ディレクトリを作成し .gitignore に追加する**
 
 ```bash
+mkdir -p screenshots
+```
+
+`.gitignore` に以下を追記する:
+
+```
+screenshots/
+```
+
+- [ ] **Step 3: FastAPI サーバーを起動する（別ターミナル）**
+
+```bash
+source .venv/bin/activate
 uvicorn api.main:app --reload --port 8000
 ```
 
 Expected: `Application startup complete.` が表示される。
 
-- [ ] **Step 3: Streamlit を起動する（別ターミナル）**
+- [ ] **Step 4: Streamlit を起動する（別ターミナル）**
 
 ```bash
+source .venv/bin/activate
 streamlit run frontend/app.py
 ```
 
 Expected: ブラウザが `http://localhost:8501` で開く。
 
-- [ ] **Step 4: 動作を手動で確認する**
+- [ ] **Step 5: agent-browser スキルで動作を確認する**
 
-以下のシナリオを順に確認する：
+`superpowers:agent-browser` スキルを起動して以下のシナリオを自動実行し、各ステップのスクリーンショットを `screenshots/` に保存する:
 
-1. ページロード時にセッション ID が表示されること
-2. 「最新の生成AI トレンドを教えてください」と送信 → スピナーが表示されてから回答が来ること
-3. 回答に「🔍 Web 検索を使用しました」が表示されること
-4. 「もう少し詳しく教えてください」と送信 → 前の会話を踏まえた回答が来ること（マルチターン確認）
-5. 「新しい会話を開始」ボタンで履歴がリセットされること
+```
+agent-browser で http://localhost:8501 を開き、以下を順に実施してスクリーンショットを保存してください:
 
-- [ ] **Step 5: コミットする**
+1. 初期表示を確認: screenshots/01_initial.png
+   - セッション ID が表示されていること
+   - チャット入力欄があること
+
+2. 1回目のメッセージを送信: screenshots/02_first_message.png
+   - 入力: 「最新の生成AI トレンドを教えてください」
+   - スピナー表示中: screenshots/02a_spinner.png
+   - 回答受信後: screenshots/02b_reply.png
+   - 「🔍 Web 検索を使用しました」が表示されていること
+
+3. マルチターンを確認: screenshots/03_multi_turn.png
+   - 入力: 「その中で最も注目されている技術を1つ教えてください」
+   - 前の会話を踏まえた回答が来ること: screenshots/03_reply.png
+
+4. 新しい会話を開始: screenshots/04_new_session.png
+   - 「新しい会話を開始」ボタンをクリック
+   - 会話履歴がリセットされること
+   - セッション ID が変わること
+```
+
+- [ ] **Step 6: コミットする（スクリーンショットは除外）**
 
 ```bash
-git add frontend/app.py
+git add frontend/app.py .gitignore
 git commit -m "feat: add Streamlit chat UI with spinner and session management"
 ```
 
@@ -762,14 +810,19 @@ git commit -m "feat: complete Microsoft Agent Framework research agent implement
 cp .env.example .env
 # .env に OPENAI_API_KEY と TAVILY_API_KEY を記入
 
-# 2. 依存ライブラリをインストール（初回のみ）
-pip install -r requirements.txt
+# 2. uv で venv を作成して依存ライブラリをインストール（初回のみ）
+uv venv .venv
+uv pip install -r requirements.txt
 
-# 3. FastAPI サーバーを起動（ターミナル 1）
+# 3. venv を有効化
+source .venv/bin/activate   # Linux/macOS
+# .venv\Scripts\activate    # Windows
+
+# 4. FastAPI サーバーを起動（ターミナル 1）
 uvicorn api.main:app --reload --port 8000
 
-# 4. Streamlit を起動（ターミナル 2）
+# 5. Streamlit を起動（ターミナル 2）
 streamlit run frontend/app.py
 
-# 5. ブラウザで http://localhost:8501 を開く
+# 6. ブラウザで http://localhost:8501 を開く
 ```
