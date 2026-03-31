@@ -1,7 +1,7 @@
 import os
 from typing import Annotated, Any
 
-from agent_framework import FunctionInvocationContext
+from agent_framework import FunctionInvocationContext, FunctionMiddleware
 from agent_framework.openai import OpenAIChatClient
 from dotenv import load_dotenv
 from pydantic import Field
@@ -14,10 +14,8 @@ _tavily_client = TavilyClient(api_key=os.environ["TAVILY_API_KEY"])
 
 async def tavily_search(
     query: Annotated[str, Field(description="検索クエリ文字列")],
-    ctx: FunctionInvocationContext,
 ) -> str:
     """Web を検索して最新情報を取得する"""
-    used_tools: list[str] = ctx.kwargs.get("used_tools", [])
     results = _tavily_client.search(query, max_results=3)
 
     lines: list[str] = []
@@ -29,8 +27,22 @@ async def tavily_search(
     if not lines:
         return "検索結果が見つかりませんでした。"
 
-    used_tools.append("tavily_search")
     return "\n".join(lines)
+
+
+class ToolTrackingMiddleware(FunctionMiddleware):
+    """ツール呼び出し名を記録するミドルウェア。リクエストごとにインスタンスを作成する。"""
+
+    def __init__(self, used_tools: list[str]) -> None:
+        self.used_tools = used_tools
+
+    async def process(
+        self,
+        context: FunctionInvocationContext,
+        next: Any,
+    ) -> None:
+        await next(context)
+        self.used_tools.append(context.function.name)
 
 
 def create_agent() -> Any:
