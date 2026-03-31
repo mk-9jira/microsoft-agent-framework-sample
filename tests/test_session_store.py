@@ -1,4 +1,3 @@
-import pytest
 from api.session_store import SessionStore
 
 
@@ -46,3 +45,18 @@ def test_delete_returns_false_for_unknown_id():
     store = SessionStore()
     result = store.delete("nonexistent-id")
     assert result is False
+
+
+def test_get_returns_none_for_unknown_id():
+    """存在しない session_id への get は None を返す（create 前と同じ挙動）"""
+    store = SessionStore()
+    assert store.get("nonexistent-id") is None
+
+
+def test_set_on_unknown_id_inserts_silently():
+    """存在しない session_id への set は黙って挿入される（FastAPI では create 後にのみ呼ばれるため問題なし）"""
+    store = SessionStore()
+    mock_session = object()
+    store.set("nonexistent-id", mock_session)
+    assert store.exists("nonexistent-id") is True
+    assert store.get("nonexistent-id") is mock_session

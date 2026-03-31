@@ -3,6 +3,13 @@ from typing import Any
 
 
 class SessionStore:
+    """オンメモリのセッションストア。
+
+    シングルワーカー構成（uvicorn デフォルト）専用。
+    マルチプロセス構成（uvicorn --workers N）では
+    プロセス間でメモリが共有されないため使用不可。
+    """
+
     def __init__(self) -> None:
         self._sessions: dict[str, Any] = {}
 
