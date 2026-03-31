@@ -750,7 +750,7 @@ Expected: ブラウザが `http://localhost:8501` で開く。
 
 - [ ] **Step 5: agent-browser スキルで動作を確認する**
 
-`superpowers:agent-browser` スキルを起動して以下のシナリオを自動実行し、各ステップのスクリーンショットを `screenshots/` に保存する:
+`agent-browser` スキルを起動して以下のシナリオを自動実行し、各ステップのスクリーンショットを `screenshots/` に保存する:
 
 ```
 agent-browser で http://localhost:8501 を開き、以下を順に実施してスクリーンショットを保存してください:
