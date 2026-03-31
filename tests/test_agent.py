@@ -6,23 +6,22 @@ def test_create_agent_returns_agent():
     """create_agent() がエージェントオブジェクトを返すことを確認する"""
     mock_agent = MagicMock()
     mock_client = MagicMock()
-    mock_client.as_agent.return_value = mock_agent
+    mock_client.create_agent.return_value = mock_agent
 
     with patch("api.agent.OpenAIChatClient", return_value=mock_client):
-        from api.agent import create_agent
+        from api.agent import create_agent, tavily_search
         agent = create_agent()
 
-    mock_client.as_agent.assert_called_once()
-    call_kwargs = mock_client.as_agent.call_args.kwargs
+    mock_client.create_agent.assert_called_once()
+    call_kwargs = mock_client.create_agent.call_args.kwargs
     assert call_kwargs["name"] == "ResearchAgent"
-    assert "tavily_search" in str(call_kwargs["tools"])
+    assert tavily_search in call_kwargs["tools"]
     assert agent is mock_agent
 
 
 @pytest.mark.asyncio
 async def test_tavily_search_formats_results():
     """tavily_search ツールが検索結果を整形して返すことを確認する"""
-    from unittest.mock import MagicMock
     from api.agent import tavily_search
 
     mock_ctx = MagicMock()

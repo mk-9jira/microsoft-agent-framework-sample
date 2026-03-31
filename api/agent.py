@@ -1,8 +1,7 @@
 import os
 from typing import Annotated, Any
 
-from agent_framework._middleware import FunctionInvocationContext
-from agent_framework._tools import ai_function
+from agent_framework import FunctionInvocationContext
 from agent_framework.openai import OpenAIChatClient
 from dotenv import load_dotenv
 from pydantic import Field
@@ -36,7 +35,7 @@ async def tavily_search(
 
 def create_agent() -> Any:
     client = OpenAIChatClient()
-    return client.as_agent(
+    return client.create_agent(
         name="ResearchAgent",
         instructions=(
             "あなたは情報収集の専門家です。\n"
