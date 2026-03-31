@@ -71,6 +71,7 @@ __pycache__/
 dist/
 build/
 .venv/
+screenshots/
 ```
 
 - [ ] **Step 4: パッケージ初期化ファイルを作成する**
@@ -107,15 +108,7 @@ source .venv/bin/activate  # Linux/macOS
 .venv\Scripts\activate     # Windows
 ```
 
-- [ ] **Step 7: .gitignore に .venv を追加する**
-
-Step 3 で作成した `.gitignore` に以下を追記する:
-
-```
-.venv/
-```
-
-- [ ] **Step 8: コミットする**
+- [ ] **Step 7: コミットする**
 
 ```bash
 git add requirements.txt .env.example .gitignore api/__init__.py tests/__init__.py
@@ -718,16 +711,10 @@ if prompt := st.chat_input("メッセージを入力..."):
     )
 ```
 
-- [ ] **Step 2: スクリーンショット保存ディレクトリを作成し .gitignore に追加する**
+- [ ] **Step 2: スクリーンショット保存ディレクトリを作成する**
 
 ```bash
 mkdir -p screenshots
-```
-
-`.gitignore` に以下を追記する:
-
-```
-screenshots/
 ```
 
 - [ ] **Step 3: FastAPI サーバーを起動する（別ターミナル）**
