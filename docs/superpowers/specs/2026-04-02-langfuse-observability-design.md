@@ -10,17 +10,43 @@
 
 ## トレース構造
 
+### ツール呼び出しなし（単純な質問応答）
+
 ```
-Trace (session_id でグルーピング)
+Trace (session_id=xxx)
 └── Span: chat
-    ├── Generation: ChatCompletion (入力プロンプト → Completion応答, トークン数等)
-    ├── Span: tavily_search
-    └── Generation: ChatCompletion (ツール結果を含む再呼び出し → 最終Completion)
+    └── Generation #1: ChatCompletion (ユーザー質問 → 直接回答)
 ```
+
+### ツール呼び出し1回（典型的な検索フロー）
+
+```
+Trace (session_id=xxx)
+└── Span: chat
+    ├── Generation #1: ChatCompletion (ユーザー質問 → tool_call: tavily_search)
+    ├── Span: tavily_search (検索実行)
+    └── Generation #2: ChatCompletion (ツール結果を含むメッセージ → 最終回答)
+```
+
+### ツール呼び出し複数回（追加調査が必要な場合）
+
+エージェントが1回の検索結果では不十分と判断し、追加検索を行うケース。
+
+```
+Trace (session_id=xxx)
+└── Span: chat
+    ├── Generation #1: ChatCompletion (ユーザー質問 → tool_call: tavily_search)
+    ├── Span: tavily_search (1回目の検索)
+    ├── Generation #2: ChatCompletion (検索結果を評価 → tool_call: tavily_search)
+    ├── Span: tavily_search (2回目の検索)
+    └── Generation #3: ChatCompletion (全検索結果を統合 → 最終回答)
+```
+
+Generation の回数は `ツール呼び出し回数 + 1` となる。各 Generation は OpenAI API への1回のリクエスト/レスポンスに対応する。
 
 - **Trace**: リクエスト単位。Langfuse の `session_id` に FastAPI のセッション ID をマッピング
 - **Span**: エージェント実行全体(`chat`)とツール実行(`tavily_search`)
-- **Generation**: OpenAI API 呼び出し。入出力メッセージ、トークン使用量、レイテンシ、モデル名が自動記録
+- **Generation**: OpenAI API 呼び出し。入出力メッセージ、トークン使用量、レイテンシ、モデル名が自動記録。`wrap_openai()` により自動キャプチャされるため、回数に関わらず全て記録される
 
 ## 変更対象ファイル
 
