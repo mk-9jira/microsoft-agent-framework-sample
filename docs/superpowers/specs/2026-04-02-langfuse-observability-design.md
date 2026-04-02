@@ -1,0 +1,62 @@
+# Langfuse Cloud Observability 設計
+
+## 概要
+
+エージェントの Observability を Langfuse Cloud で実現する。LLM 呼び出し（Generation）とツール実行（Span）をリクエスト単位でトレースし、セッション ID でグルーピングする。
+
+## アプローチ
+
+`@observe()` デコレータベース。Langfuse の `@observe()` をエージェント実行関数とツール関数に付与し、ネストしたトレースツリーを構築する。LLM 呼び出しは `wrap_openai()` による OpenAI クライアントラッパーで自動キャプチャする。
+
+## トレース構造
+
+```
+Trace (session_id でグルーピング)
+└── Span: chat
+    ├── Generation: ChatCompletion (入力プロンプト → Completion応答, トークン数等)
+    ├── Span: tavily_search
+    └── Generation: ChatCompletion (ツール結果を含む再呼び出し → 最終Completion)
+```
+
+- **Trace**: リクエスト単位。Langfuse の `session_id` に FastAPI のセッション ID をマッピング
+- **Span**: エージェント実行全体(`chat`)とツール実行(`tavily_search`)
+- **Generation**: OpenAI API 呼び出し。入出力メッセージ、トークン使用量、レイテンシ、モデル名が自動記録
+
+## 変更対象ファイル
+
+### `api/agent.py`
+
+- `tavily_search` に `@observe()` デコレータを付与 → ツール実行がスパンとして記録
+- `OpenAIChatClient` に渡す OpenAI クライアントを `wrap_openai()` でラップ → LLM 呼び出しが Generation として自動記録
+- `create_agent()` に Langfuse 用のクライアント初期化を追加
+
+### `api/main.py`
+
+- `chat` エンドポイントを `@observe()` で修飾し、トレースのルートスパンを作成
+- `langfuse_context.update_current_trace(session_id=session_id)` でセッション ID を紐付け
+- アプリ終了時に `langfuse.flush()` を呼び出してバッファを確実に送信
+
+### `.env.example`
+
+- `LANGFUSE_PUBLIC_KEY`、`LANGFUSE_SECRET_KEY`、`LANGFUSE_HOST` を追加
+
+### `requirements.txt`
+
+- `langfuse` パッケージを追加
+
+### 変更しないファイル
+
+- `api/session_store.py` — 変更不要
+- `frontend/app.py` — 変更不要
+- `ToolTrackingMiddleware` — そのまま残す（Langfuse のトレースとは独立して動作）
+
+## エラーハンドリング
+
+- Langfuse SDK はデフォルトでエラーを握りつぶし、アプリケーションの動作に影響を与えない（fire-and-forget 方式で非同期送信）
+- `LANGFUSE_*` 環境変数が未設定の場合、トレースを送信しないだけで例外は発生しない
+- 追加のエラーハンドリングコードは不要
+
+## テスト
+
+- 既存テストは変更不要。`@observe()` は関数の振る舞いを変えない
+- Langfuse のトレース送信自体の単体テストは追加しない。Langfuse ダッシュボードでの実トレース確認で代替
