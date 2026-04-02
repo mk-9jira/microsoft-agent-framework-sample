@@ -4,6 +4,8 @@ from typing import Annotated, Any
 from agent_framework import FunctionInvocationContext, FunctionMiddleware
 from agent_framework.openai import OpenAIChatClient
 from dotenv import load_dotenv
+from langfuse import observe
+from langfuse.openai import AsyncOpenAI
 from pydantic import Field
 from tavily import TavilyClient
 
@@ -12,6 +14,7 @@ load_dotenv()
 _tavily_client = TavilyClient(api_key=os.environ["TAVILY_API_KEY"])
 
 
+@observe()
 async def tavily_search(
     query: Annotated[str, Field(description="検索クエリ文字列")],
 ) -> str:
@@ -46,7 +49,7 @@ class ToolTrackingMiddleware(FunctionMiddleware):
 
 
 def create_agent() -> Any:
-    client = OpenAIChatClient()
+    client = OpenAIChatClient(async_client=AsyncOpenAI())
     return client.create_agent(
         name="ResearchAgent",
         instructions=(
