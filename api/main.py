@@ -3,6 +3,7 @@ from typing import Any
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
+from langfuse import get_client, observe, propagate_attributes
 from pydantic import BaseModel
 
 from api.agent import ToolTrackingMiddleware, create_agent
@@ -19,6 +20,7 @@ async def lifespan(app: FastAPI):
     global _agent
     _agent = create_agent()
     yield
+    get_client().flush()
 
 
 app = FastAPI(title="AI Research Agent API", lifespan=lifespan)
@@ -45,27 +47,29 @@ async def create_session():
 
 
 @app.post("/chat/{session_id}", response_model=ChatResponse)
+@observe()
 async def chat(session_id: str, request: ChatRequest):
-    if not store.exists(session_id):
-        raise HTTPException(status_code=404, detail="Session not found")
+    with propagate_attributes(session_id=session_id):
+        if not store.exists(session_id):
+            raise HTTPException(status_code=404, detail="Session not found")
 
-    thread = store.get(session_id)
-    if thread is None:
-        thread = _agent.get_new_thread()
-        store.set(session_id, thread)
+        thread = store.get(session_id)
+        if thread is None:
+            thread = _agent.get_new_thread()
+            store.set(session_id, thread)
 
-    used_tools: list[str] = []
-    result = await _agent.run(
-        request.message,
-        thread=thread,
-        middleware=[ToolTrackingMiddleware(used_tools)],
-    )
+        used_tools: list[str] = []
+        result = await _agent.run(
+            request.message,
+            thread=thread,
+            middleware=[ToolTrackingMiddleware(used_tools)],
+        )
 
-    return ChatResponse(
-        reply=result.text,
-        session_id=session_id,
-        used_tools=used_tools,
-    )
+        return ChatResponse(
+            reply=result.text,
+            session_id=session_id,
+            used_tools=used_tools,
+        )
 
 
 @app.get("/chat/{session_id}/history")
