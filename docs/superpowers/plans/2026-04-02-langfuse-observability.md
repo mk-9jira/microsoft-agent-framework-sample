@@ -50,9 +50,14 @@ LANGFUSE_SECRET_KEY=your-langfuse-secret-key
 LANGFUSE_HOST=https://cloud.langfuse.com
 ```
 
-- [ ] **Step 3: langfuse をインストール**
+- [ ] **Step 3: uv で venv を作成し依存関係をインストール**
 
-Run: `pip install langfuse>=2.0.0`
+```bash
+uv venv
+uv pip install -r requirements.txt
+```
+
+`uv venv` はプロジェクトルートに `.venv/` を作成する（`.gitignore` に登録済み）。以降のコマンドは全て `.venv` の Python を使用する。
 
 - [ ] **Step 4: コミット**
 
@@ -114,7 +119,7 @@ def create_agent() -> Any:
 
 - [ ] **Step 4: 既存テストが通ることを確認**
 
-Run: `pytest tests/test_agent.py -v`
+Run: `uv run pytest tests/test_agent.py -v`
 Expected: 全テスト PASS（`@observe()` は関数の振る舞いを変えない。テストは `OpenAIChatClient` をモックしているため `AsyncOpenAI` の変更も影響しない）
 
 - [ ] **Step 5: コミット**
@@ -190,12 +195,12 @@ async def lifespan(app: FastAPI):
 
 - [ ] **Step 4: 既存テストが通ることを確認**
 
-Run: `pytest tests/test_api.py -v`
+Run: `uv run pytest tests/test_api.py -v`
 Expected: 全テスト PASS（`@observe()` は関数の振る舞いを変えない。テストでは `create_agent` がモックされているため Langfuse の初期化も影響しない）
 
 - [ ] **Step 5: 全テストを実行して回帰がないことを確認**
 
-Run: `pytest tests/ -v`
+Run: `uv run pytest tests/ -v`
 Expected: 全テスト PASS
 
 - [ ] **Step 6: コミット**
@@ -221,7 +226,7 @@ LANGFUSE_HOST=https://cloud.langfuse.com
 
 - [ ] **Step 2: サーバーを起動してチャットを実行**
 
-Run: `uvicorn api.main:app --reload`
+Run: `uv run uvicorn api.main:app --reload`
 
 別ターミナルで:
 
